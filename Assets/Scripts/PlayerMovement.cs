@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 public class PlayerMovement : MonoBehaviour
@@ -11,12 +12,18 @@ public class PlayerMovement : MonoBehaviour
     InputAction shootGun;
     InputAction shootMissile;
 
-    float minSpeed = 40f; //in 10s of mph
-    float maxSpeed = 240f;
-    float currentSpeed = 400f;
+    float minSpeed = 30f;
+    float maxSpeed = 60f;
+    float currentSpeed;
     float dragCoef = 1f; //this amount will start at 1 and approach 0, as you get to max spped, this will be multiplied by accel to slow rate of acceleration over time
-    float accel = 0.5f;
+    float accel = 1f; //amount to increase speed by per frame (multiply by drag coef and thrust and whatnot)
+    float decellRate = 0.5f;
 
+    float rollRate = 90f; //these will be multiplied by Time.deltaTime 
+    float pitchRate = 90f;
+    float yawRate = 45f;
+
+    Vector3 posLastFrame = new Vector3(0,0,0);
     void Start()
     {
         // Get InputAction references from Project-wide input actions.
@@ -37,10 +44,11 @@ public class PlayerMovement : MonoBehaviour
         shootMissile.Enable();
 
         rb = GetComponent<Rigidbody>();
-        rb.linearVelocity = transform.forward * 400f;
     }
 
     void FixedUpdate(){
+        currentSpeed = rb.linearVelocity.magnitude; //improve efficiency slightly so calculation doesnt have to run multiple times a frame
+        dragCoef = 1-((currentSpeed-minSpeed)/(maxSpeed-minSpeed)); //should be 1 at 40 and 0 at 240
         /*
         if (roll.ReadValue<float>() != 0){
             Debug.Log("Rolling");
@@ -66,5 +74,36 @@ public class PlayerMovement : MonoBehaviour
             Debug.Log("Shooting Missiles");
         }
         */
+        Accelerate();
+        RotatePlane();
+        currentSpeed = rb.linearVelocity.magnitude; //improve efficiency slightly so calculation doesnt have to run multiple times a frame
+        dragCoef = 1-((currentSpeed-minSpeed)/(maxSpeed-minSpeed)); //should be 1 at 40 and 0 at 240
+        Vector3 dirOfMovement = transform.position - posLastFrame;
+        currentSpeed = Mathf.Clamp(currentSpeed, minSpeed, maxSpeed);
+        rb.linearVelocity = (currentSpeed*transform.forward*0.5f)+(currentSpeed*dirOfMovement.normalized*0.5f); //this line is so that speed is bled on sharp turnsss
+        Debug.Log(rb.linearVelocity.magnitude);
+        posLastFrame = transform.position;
+    }
+
+    private void Accelerate()
+    {
+        if (thrust.ReadValue<float>() >= 0.05 && currentSpeed <= maxSpeed) //min 0.05 so if controller trigger has "drift" it wont accelerate
+        {
+            rb.linearVelocity += accel*dragCoef*thrust.ReadValue<float>() * transform.forward;
+        }
+        else if (currentSpeed >= minSpeed)
+        {
+            rb.linearVelocity -= decellRate*transform.forward;
+        }
+    }
+
+    private void RotatePlane()
+    {
+        transform.Rotate(pitchRate*-pitch.ReadValue<float>()*Time.deltaTime,yawRate*yaw.ReadValue<float>()*Time.deltaTime,rollRate*-roll.ReadValue<float>()*Time.deltaTime, Space.Self);
+    }
+
+    private void ShootWeapons() 
+    {
+        
     }
 }
