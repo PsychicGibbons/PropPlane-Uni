@@ -12,16 +12,25 @@ public class PlayerMovement : MonoBehaviour
     InputAction shootGun;
     InputAction shootMissile;
 
-    float minSpeed = 30f;
-    float maxSpeed = 60f;
-    float currentSpeed;
-    float dragCoef = 1f; //this amount will start at 1 and approach 0, as you get to max spped, this will be multiplied by accel to slow rate of acceleration over time
-    float accel = 1f; //amount to increase speed by per frame (multiply by drag coef and thrust and whatnot)
-    float decellRate = 0.5f;
+    private float minSpeed = 30f;
+    private float maxSpeed = 100f;
+    private float currentSpeed;
+    private float dragCoef = 1f; //this amount will start at 1 and approach 0, as you get to max spped, this will be multiplied by accel to slow rate of acceleration over time
+    private float accel = 1f; //amount to increase speed by per frame (multiply by drag coef and thrust and whatnot)
+    private float decellRate = 0.5f;
 
-    float rollRate = 90f; //these will be multiplied by Time.deltaTime 
-    float pitchRate = 90f;
-    float yawRate = 45f;
+    private float rollRate = 90f; //these will be multiplied by Time.deltaTime 
+    private float pitchRate = 90f;
+    private float yawRate = 45f;
+
+    private float shotDelay = 0f;
+    private float missileDelay = 0f;
+
+    public GameObject bullet;
+    public GameObject missile;
+    public Transform bulletSpawnPoint;
+    public Transform missileSpawnPoint;
+
 
     Vector3 posLastFrame = new Vector3(0,0,0);
     void Start()
@@ -81,7 +90,6 @@ public class PlayerMovement : MonoBehaviour
         Vector3 dirOfMovement = transform.position - posLastFrame;
         currentSpeed = Mathf.Clamp(currentSpeed, minSpeed, maxSpeed);
         rb.linearVelocity = (currentSpeed*transform.forward*0.5f)+(currentSpeed*dirOfMovement.normalized*0.5f); //this line is so that speed is bled on sharp turnsss
-        Debug.Log(rb.linearVelocity.magnitude);
         posLastFrame = transform.position;
     }
 
@@ -99,11 +107,20 @@ public class PlayerMovement : MonoBehaviour
 
     private void RotatePlane()
     {
-        transform.Rotate(pitchRate*-pitch.ReadValue<float>()*Time.deltaTime,yawRate*yaw.ReadValue<float>()*Time.deltaTime,rollRate*-roll.ReadValue<float>()*Time.deltaTime, Space.Self);
+        transform.Rotate(pitchRate*-pitch.ReadValue<float>()*Time.deltaTime,yawRate*yaw.ReadValue<float>()*Time.deltaTime,rollRate*-roll.ReadValue<float>()*Time.deltaTime, Space.Self); //rotate based on pitch roll and yaw inputs
     }
 
     private void ShootWeapons() 
     {
-        
+        if (shootGun.IsPressed() && shotDelay <= 0)
+        {
+            shotDelay = 0.2f;
+            Instantiate(bullet, bulletSpawnPoint.position, Quaternion.identity);
+        }
+        if (shootMissile.IsPressed() && missileDelay <= 0)
+        {
+            missileDelay = 1f;
+            Instantiate(missile, missileSpawnPoint.position, Quaternion.identity);
+        }
     }
 }
