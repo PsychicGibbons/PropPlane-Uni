@@ -19,6 +19,7 @@ public class LevelManagerScript : MonoBehaviour
 
     public bool finished = false;
     [SerializeField] private Canvas levelDoneCanvas;
+    [SerializeField] private Canvas deathCanvas;
     [SerializeField] private TMP_Text canvasText;
     [SerializeField] private TMP_Text rankText;
     [SerializeField] private float SRankTime, ARankTime, BRankTime, CRankTime, DRankTime;
@@ -109,5 +110,13 @@ public class LevelManagerScript : MonoBehaviour
     public void MainMenuButton()
     {
         SceneManager.LoadScene(0);
+    }
+    public void Death()
+    {
+        Invoke("OpenDeathCanvas", 0.8f);
+    }
+    private void OpenDeathCanvas()
+    {
+        deathCanvas.enabled = true;
     }
 }

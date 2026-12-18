@@ -11,7 +11,6 @@ public class MainMenuScript : MonoBehaviour
     void Start()
     {
         string levelCheck = PlayerPrefs.GetString("UnlockedLevels", "10000");
-        Debug.Log(levelCheck);
         for (int i = 0; i <5; i++)
         {
             if (levelCheck[i].ToString() == "0")

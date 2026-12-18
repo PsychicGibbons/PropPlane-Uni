@@ -9,7 +9,9 @@ public class BulletScript : MonoBehaviour
     {
         bulletRb = GetComponent<Rigidbody>();
         transform.Rotate(90,0,0);
+        transform.Rotate(Random.Range(-2, 2), 0, Random.Range(-2, 2));
         bulletRb.AddForce(transform.up*bulletSpeed, ForceMode.Impulse);
+        Invoke("DestroyBullet", 2f);
     }
 
     // Update is called once per frame
@@ -19,6 +21,11 @@ public class BulletScript : MonoBehaviour
         {
             Destroy(other.gameObject);
         }
+        Destroy(gameObject);
+    }
+
+    void DestroyBullet()
+    {
         Destroy(gameObject);
     }
 }

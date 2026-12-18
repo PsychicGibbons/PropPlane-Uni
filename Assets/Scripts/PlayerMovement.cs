@@ -1,6 +1,9 @@
 using System;
+using Unity.Mathematics;
+using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 public class PlayerMovement : MonoBehaviour
 {
     private Rigidbody rb;
@@ -11,6 +14,8 @@ public class PlayerMovement : MonoBehaviour
     InputAction thrust;
     InputAction shootGun;
     InputAction shootMissile;
+    InputAction restart;
+    InputAction toggleRadio;
 
     private float minSpeed = 30f;
     private float maxSpeed = 100f;
@@ -33,9 +38,24 @@ public class PlayerMovement : MonoBehaviour
 
     private LevelManagerScript levelManager;
     Vector3 posLastFrame = new Vector3(0,0,0);
+    [SerializeField] private GameObject PlayerDeathParticleSystem;
+
+    private AudioSource engineAudio;
+    private float minPitch = 0.5f;
+    private float maxPitch = 1.5f;
+    private float targetPitch;
+    private AudioSource gunAudio;
+    [SerializeField] private AudioClip explosionClip;
+    [SerializeField] private AudioSource radio;
+
+    private MeshRenderer meshRenderer;
+
     void Start()
     {
         levelManager = FindAnyObjectByType<LevelManagerScript>();
+        engineAudio = GetComponent<AudioSource>();
+        gunAudio = bulletSpawnPoint.GetComponent<AudioSource>();
+        meshRenderer = GetComponent<MeshRenderer>();
         // Get InputAction references from Project-wide input actions.
         if (InputSystem.actions)
         {
@@ -45,6 +65,9 @@ public class PlayerMovement : MonoBehaviour
             thrust = InputSystem.actions.FindAction("Thrust");
             shootGun = InputSystem.actions.FindAction("Shoot Gun");
             shootMissile = InputSystem.actions.FindAction("Shoot Missile");
+            restart = InputSystem.actions.FindAction("Restart");
+            toggleRadio = InputSystem.actions.FindAction("Radio");
+            
         }
         roll.Enable();
         pitch.Enable();
@@ -52,11 +75,16 @@ public class PlayerMovement : MonoBehaviour
         thrust.Enable();
         shootGun.Enable();
         shootMissile.Enable();
+        toggleRadio.Enable();
 
         rb = GetComponent<Rigidbody>();
     }
 
     void FixedUpdate(){
+        if (restart.IsPressed())
+        {
+            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        }
         currentSpeed = rb.linearVelocity.magnitude; //improve efficiency slightly so calculation doesnt have to run multiple times a frame
         dragCoef = 1-((currentSpeed-minSpeed)/(maxSpeed-minSpeed)); //should be 1 at 40 and 0 at 240
         /*
@@ -88,6 +116,12 @@ public class PlayerMovement : MonoBehaviour
         RotatePlane();
         ShootWeapons();
         SpeedLogic();
+        EngineAudioControl();
+        
+    }
+    void Update()
+    {
+        RadioControl();
     }
 
     private void Accelerate()
@@ -112,6 +146,7 @@ public class PlayerMovement : MonoBehaviour
         if (shootGun.IsPressed() && shotDelay <= 0)
         {
             shotDelay = 0.2f;
+            gunAudio.Play();
             Instantiate(bullet, bulletSpawnPoint.position, transform.rotation);
         }
         if (shootMissile.IsPressed() && missileDelay <= 0)
@@ -141,6 +176,40 @@ public class PlayerMovement : MonoBehaviour
         else if (other.CompareTag("Finish"))
         {
             levelManager.finished = true;
+            Destroy(gameObject);
+        }
+        else if (other.CompareTag("Terrain") || other.CompareTag("Wall"))
+        {
+            engineAudio.clip = explosionClip;
+            engineAudio.loop = false;
+            engineAudio.Play();
+            Debug.Log("Dying");
+            Instantiate(PlayerDeathParticleSystem, transform.position, quaternion.identity);
+            levelManager.Death();
+            rb.isKinematic = true;
+            meshRenderer.enabled = false;
+        }
+    }
+
+    private void EngineAudioControl()
+    {
+        targetPitch = minPitch + (thrust.ReadValue<float>()*0.8f);
+        targetPitch = Mathf.Clamp(targetPitch,minPitch,maxPitch);
+        engineAudio.pitch = Mathf.Lerp(engineAudio.pitch, targetPitch, 1*Time.deltaTime);
+    }
+
+    private void RadioControl()
+    {
+        if (toggleRadio.WasPerformedThisDynamicUpdate())
+        {
+            if (radio.volume == 0)
+            {
+                radio.volume = 1;
+            }
+            else
+            {
+                radio.volume = 0;
+            }
         }
     }
 }
