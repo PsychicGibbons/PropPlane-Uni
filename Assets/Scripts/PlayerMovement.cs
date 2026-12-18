@@ -143,10 +143,10 @@ public class PlayerMovement : MonoBehaviour
 
     private void ShootWeapons() 
     {
-        if (shootGun.IsPressed() && shotDelay <= 0)
+        if (shootGun.IsPressed() && shotDelay <= 0) //shot delay set to what delay should be (magic number ew) and is decreased in update
         {
             shotDelay = 0.2f;
-            gunAudio.Play();
+            gunAudio.Play(); //make gunshot sound
             Instantiate(bullet, bulletSpawnPoint.position, transform.rotation);
         }
         if (shootMissile.IsPressed() && missileDelay <= 0)
@@ -193,7 +193,7 @@ public class PlayerMovement : MonoBehaviour
 
     private void EngineAudioControl()
     {
-        targetPitch = minPitch + (thrust.ReadValue<float>()*0.8f);
+        targetPitch = minPitch + thrust.ReadValue<float>();
         targetPitch = Mathf.Clamp(targetPitch,minPitch,maxPitch);
         engineAudio.pitch = Mathf.Lerp(engineAudio.pitch, targetPitch, 1*Time.deltaTime);
     }

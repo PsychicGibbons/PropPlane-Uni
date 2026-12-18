@@ -14064,11 +14064,11 @@ MonoBehaviour:
   deathCanvas: {fileID: 604053579}
   canvasText: {fileID: 2079518998}
   rankText: {fileID: 1055771434}
-  SRankTime: 45
-  ARankTime: 50
-  BRankTime: 52
-  CRankTime: 54
-  DRankTime: 60
+  SRankTime: 14
+  ARankTime: 16
+  BRankTime: 18
+  CRankTime: 20
+  DRankTime: 24
 --- !u!4 &1800875642
 Transform:
   m_ObjectHideFlags: 0
