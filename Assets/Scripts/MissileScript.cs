@@ -3,6 +3,7 @@ using UnityEngine;
 public class MissileScript : MonoBehaviour
 {
     [SerializeField] private float missileSpeed;
+    [SerializeField] private GameObject explosion;
     private Rigidbody missileRb;
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
@@ -18,7 +19,13 @@ public class MissileScript : MonoBehaviour
         if (other.CompareTag("Wall"))
         {
             Destroy(other.gameObject);
+            Instantiate(explosion, transform.position, Quaternion.identity);
+            Destroy(gameObject);
         }
-        Destroy(gameObject);
+        else if (other.CompareTag("Terrain"))
+        {
+            Instantiate(explosion, transform.position, Quaternion.identity);
+            Destroy(gameObject);
+        }
     }
 }
